@@ -13,13 +13,20 @@
 
 > 提示：由于是开源自编译程序未购买商业代码签名，首次双击运行如遇 Windows SmartScreen 拦截提示，点击「更多信息」→「仍要运行」即可。
 
+### 语音听写前置：安装 VB-CABLE（仅语音键需要）
+
+如果需要使用鼠标的**语音听写键**，请先安装免费虚拟声卡驱动 **[VB-CABLE（官方下载页）](https://vb-audio.com/Cable/)**：
+1. 打开 [VB-CABLE 官网](https://vb-audio.com/Cable/)，下载 Windows 版压缩包并完整解压；
+2. 右键点击 `VBCABLE_Setup_x64.exe` → 选择**「以管理员身份运行」** → 点击 **Install Driver**；
+3. 安装完成后**重启一次电脑**，之后按住鼠标语音键即可正常触发 Windows 听写（仅使用 AI 键无需安装 VB-CABLE）。
+
 ## 安装与卸载
 
 1. 在 64 位 Windows 上完整解压安装 ZIP，双击 `Install.cmd`。安装无需管理员权限。
 2. 安装程序将助手放到 `%LOCALAPPDATA%\MK500 Button Helper`，立即启动连接监视器，并创建当前用户的登录启动快捷方式。
 3. 如需更新或卸载，先从托盘退出助手，再在任务管理器结束后台的 `MK500.exe` 监视器。更新时双击新包的 `Install.cmd`。卸载时，在解压目录打开命令提示符，运行 `Install.cmd -Uninstall`。
 
-AI 键需要当前用户已安装 Antigravity 桌面版（默认识别 `%LOCALAPPDATA%\Programs\Antigravity\Antigravity.exe` 等标准路径，也可在 `MK500.exe` 旁新建 `antigravity.path` 写入自定义路径）。语音键另需 VB-CABLE 和汉王原厂的 `audio_decoder.dll`。使用公开版安装包时，可从合法取得的原厂软件中找到这个 DLL，放在 `Install.cmd` 旁再安装，也可以将其复制到已安装的 `MK500.exe` 旁。
+AI 键需要当前用户已安装 Antigravity 桌面版（默认识别 `%LOCALAPPDATA%\Programs\Antigravity\Antigravity.exe` 等标准路径，也可在 `MK500.exe` 旁新建 `antigravity.path` 写入自定义路径）。语音键另需 [VB-CABLE](https://vb-audio.com/Cable/) 和汉王原厂的 `audio_decoder.dll`。使用公开版安装包时，可从合法取得的原厂软件中找到这个 DLL，放在 `Install.cmd` 旁再安装，也可以将其复制到已安装的 `MK500.exe` 旁。
 
 ## 使用
 
