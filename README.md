@@ -2,7 +2,18 @@
 
 中国移动赠品-鼠标汉王砚鼠。
 
-## 安装
+## 快速开始（直接下载运行）
+
+无需自己编译，前往 [Releases 发布页](https://github.com/owlshadowwhite/MK500-MouseDrive/releases/latest) 下载打包好的程序即可使用（适用于 64 位 Windows）：
+
+- **方式一：单文件绿色版（最简单）**  
+  直接下载 [`MK500.exe`](https://github.com/owlshadowwhite/MK500-MouseDrive/releases/latest/download/MK500.exe)，**双击即可直接运行**。程序会在后台监听鼠标连接，连上鼠标后任务栏右下角托盘会出现「MK500 按键助手」图标。
+- **方式二：完整安装包（含开机自启）**  
+  下载 [`MK500-Windows-x64.zip`](https://github.com/owlshadowwhite/MK500-MouseDrive/releases/latest/download/MK500-Windows-x64.zip)，完整解压后**双击 `Install.cmd`**（无需管理员权限），即可自动安装、配置开机自启并立即启动；也可以直接双击解压后的 `MK500.exe` 运行。
+
+> 提示：由于是开源自编译程序未购买商业代码签名，首次双击运行如遇 Windows SmartScreen 拦截提示，点击「更多信息」→「仍要运行」即可。
+
+## 安装与卸载
 
 1. 在 64 位 Windows 上完整解压安装 ZIP，双击 `Install.cmd`。安装无需管理员权限。
 2. 安装程序将助手放到 `%LOCALAPPDATA%\MK500 Button Helper`，立即启动连接监视器，并创建当前用户的登录启动快捷方式。
