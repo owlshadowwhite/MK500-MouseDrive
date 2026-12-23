@@ -13,5 +13,5 @@ if not defined output set "output=%~dp0MK500.exe"
   "/reference:%winmd%\Windows.Storage.winmd" "/out:%output%" "/win32icon:%~dp0MK500.ico" ^
   "%~dp0MK500.cs" "%~dp0WindowsActions.cs" "%~dp0BluetoothButtons.cs" "%~dp0ConnectionWatcher.cs" ^
   "%~dp0MouseMicrophone.cs" "%~dp0VirtualAudioCable.cs" "%~dp0CaptureRoute.cs" "%~dp0MousePresence.cs" ^
-  "%~dp0MouseReports.cs" "%~dp0ReceiverButtons.cs"
+  "%~dp0MouseReports.cs" "%~dp0ReceiverButtons.cs" "%~dp0AiAppConfig.cs" "%~dp0AppLauncher.cs" "%~dp0AiAppSelectorForm.cs"
 exit /b %errorlevel%

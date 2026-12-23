@@ -169,6 +169,54 @@ internal static class WindowsActions
         return ResolveDefaultAntigravityExecutable();
     }
 
+    internal static string FindDefaultAntigravityExecutable()
+    {
+        return ResolveDefaultAntigravityExecutable();
+    }
+
+    internal static void AllowAnyForeground()
+    {
+        AllowSetForegroundWindow(AsfwAny);
+    }
+
+    internal static IntPtr GetCurrentForegroundWindow()
+    {
+        return GetForegroundWindow();
+    }
+
+    internal static uint GetWindowProcessId(IntPtr window)
+    {
+        uint pid;
+        GetWindowThreadProcessId(window, out pid);
+        return pid;
+    }
+
+    internal static bool MinimizeWindow(IntPtr window)
+    {
+        if (window == IntPtr.Zero || !IsWindow(window) || IsIconic(window))
+            return false;
+        return ShowWindowAsync(window, 6);
+    }
+
+    internal static IntPtr FindFirstVisibleWindow(uint processId)
+    {
+        IntPtr found = IntPtr.Zero;
+        EnumWindows((window, parameter) =>
+        {
+            uint owner;
+            GetWindowThreadProcessId(window, out owner);
+            if (owner != processId || !IsWindowVisible(window) || GetWindow(window, GwOwner) != IntPtr.Zero)
+                return true;
+            if ((GetWindowLongPtr(window, GwlExStyle).ToInt64() & (WsExToolWindow | WsExNoActivate)) != 0)
+                return true;
+            if (GetWindowTextLength(window) <= 0)
+                return true;
+            found = window;
+            return false;
+        }, IntPtr.Zero);
+        return found;
+    }
+
     private static string ResolveDefaultAntigravityExecutable()
     {
         string[] candidates =
@@ -208,7 +256,7 @@ internal static class WindowsActions
         return result;
     }
 
-    private static bool ActivateWindow(IntPtr window)
+    internal static bool ActivateWindow(IntPtr window)
     {
         ShowWindow(window, IsIconic(window) ? 9 : 5);
 

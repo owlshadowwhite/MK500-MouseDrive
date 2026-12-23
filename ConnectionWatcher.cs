@@ -1,6 +1,7 @@
 using System;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Drawing;
 using System.IO;
 using System.Threading;
 using System.Windows.Forms;
@@ -14,6 +15,10 @@ internal sealed class ConnectionWatcher : ApplicationContext
     private readonly MousePresence presence;
     private readonly RegisteredWaitHandle activateRegistration;
     private readonly string logPath;
+    private readonly NotifyIcon waitingTray;
+    private readonly Icon waitingIcon;
+    private readonly ContextMenuStrip waitingMenu = new ContextMenuStrip();
+    private readonly ToolStripMenuItem waitingSummary = new ToolStripMenuItem { Enabled = false };
     private Process helper;
     private EventWaitHandle stopHelper;
     private MouseConnection connection;
@@ -50,10 +55,51 @@ internal sealed class ConnectionWatcher : ApplicationContext
             RefreshPresence(true);
         };
         retry.Tick += delegate { RefreshPresence(); };
-        activateRegistration = ThreadPool.RegisterWaitForSingleObject(activate, (state, timedOut) => Post(StartHelper),
+        activateRegistration = ThreadPool.RegisterWaitForSingleObject(activate, (state, timedOut) => Post(OnActivated),
             null, Timeout.Infinite, false);
+        waitingMenu.Items.Add(new ToolStripMenuItem("正在等待 MK500 鼠标连接…") { Enabled = false });
+        waitingMenu.Items.Add(waitingSummary);
+        waitingMenu.Items.Add(new ToolStripSeparator());
+        waitingMenu.Items.Add("选择 AI 键应用…", null, (s, e) => OpenWaitingSelector());
+        waitingMenu.Items.Add("立即执行 AI 键", null, (s, e) => RunWaitingTest());
+        waitingMenu.Items.Add(new ToolStripSeparator());
+        waitingMenu.Items.Add("退出", null, (s, e) => ExitThread());
+        RefreshWaitingSummary();
+        waitingIcon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        waitingTray = new NotifyIcon { Icon = waitingIcon ?? SystemIcons.Application, Text = "MK500 按键助手（等待连接）", ContextMenuStrip = waitingMenu, Visible = true };
+        waitingTray.DoubleClick += (s, e) => OpenWaitingSelector();
         MK500.Record(logPath, presence.IsRegistered ? "Watching mouse interfaces" : "Polling mouse interfaces");
         RefreshPresence();
+    }
+
+    private void OnActivated()
+    {
+        if (connection != MouseConnection.None)
+            StartHelper();
+        else
+            OpenWaitingSelector();
+    }
+
+    private void OpenWaitingSelector()
+    {
+        AiAppSelectorForm.OpenDialog(RefreshWaitingSummary);
+    }
+
+    private void RefreshWaitingSummary()
+    {
+        AiAppConfig cfg = AiAppConfig.Load();
+        var enabled = cfg.GetEnabledApps();
+        if (enabled.Count == 0) { waitingSummary.Text = "AI 键：未配置应用"; return; }
+        var names = new string[enabled.Count];
+        for (int i = 0; i < enabled.Count; i++) names[i] = enabled[i].DisplayName;
+        string joined = string.Join(cfg.Mode == AiTriggerMode.Cycle ? " / " : " + ", names);
+        waitingSummary.Text = "AI 键：" + (joined.Length > 36 ? joined.Substring(0, 35) + "…" : joined);
+    }
+
+    private void RunWaitingTest()
+    {
+        try { AppLauncher.Trigger(AiAppConfig.Load()); }
+        catch (Exception err) { waitingTray.ShowBalloonTip(3500, "AI 键操作失败", err.GetBaseException().Message, ToolTipIcon.Error); }
     }
 
     private void RefreshPresence()
@@ -125,6 +171,11 @@ internal sealed class ConnectionWatcher : ApplicationContext
         if (connection == value)
             return;
         connection = value;
+        if (value == MouseConnection.None)
+        {
+            RefreshWaitingSummary();
+            waitingTray.Visible = true;
+        }
         MK500.Record(logPath, value == MouseConnection.None ? "Disconnected" : "Connected: " + value);
         if (helper != null)
         {
@@ -160,6 +211,7 @@ internal sealed class ConnectionWatcher : ApplicationContext
         {
             if (!process.Start())
                 throw new InvalidOperationException("Unable to start MK500 helper.");
+            waitingTray.Visible = false;
             MK500.Record(logPath, "Started helper");
         }
         catch (Win32Exception error)
@@ -201,6 +253,10 @@ internal sealed class ConnectionWatcher : ApplicationContext
         if (disposing)
         {
             activateRegistration.Unregister(null);
+            waitingTray.Visible = false;
+            waitingTray.Dispose();
+            if (waitingIcon != null) waitingIcon.Dispose();
+            waitingMenu.Dispose();
             presence.Dispose();
             if (receiverReports != null) receiverReports.Dispose();
             disconnect.Dispose();

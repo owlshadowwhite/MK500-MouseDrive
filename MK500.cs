@@ -12,6 +12,7 @@ internal sealed class MK500 : ApplicationContext
     private readonly Icon trayIcon;
     private readonly ContextMenuStrip menu = new ContextMenuStrip();
     private readonly ToolStripMenuItem connection = new ToolStripMenuItem { Enabled = false };
+    private readonly ToolStripMenuItem aiSummary = new ToolStripMenuItem { Enabled = false };
     private readonly System.Windows.Forms.Timer reconnect = new System.Windows.Forms.Timer { Interval = 5000 };
     private readonly System.Windows.Forms.Timer voiceTail = new System.Windows.Forms.Timer();
     private readonly System.Windows.Forms.Timer voiceSilence = new System.Windows.Forms.Timer { Interval = 200 };
@@ -60,10 +61,16 @@ internal sealed class MK500 : ApplicationContext
             logPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "mk500-verify.log");
         dispatcher.CreateControl();
         menu.Items.Add(connection);
+        menu.Items.Add(aiSummary);
+        menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add("选择 AI 键应用…", null, (sender, args) => OpenAiSelector());
+        menu.Items.Add("立即执行 AI 键", null, (sender, args) => TriggerAiApps());
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("退出", null, (sender, args) => ExitThread());
+        RefreshAiSummary();
         trayIcon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         tray = new NotifyIcon { Icon = trayIcon ?? SystemIcons.Application, Text = "MK500 按键助手", ContextMenuStrip = menu, Visible = true };
+        tray.DoubleClick += (sender, args) => OpenAiSelector();
         voiceTail.Tick += AdvanceVoiceTail;
         voiceSilence.Tick += delegate
         {
@@ -146,16 +153,36 @@ internal sealed class MK500 : ApplicationContext
         if (IsRepeat(lastAi, now))
             return;
         lastAi = now;
-        string antigravityConfig = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "antigravity.path");
-        string configuredPath = File.Exists(antigravityConfig) ? File.ReadAllText(antigravityConfig).Trim() : null;
-        bool hidden = false;
-        RunAction("隐藏 Antigravity", () => hidden = WindowsActions.TryHideAntigravity(configuredPath));
-        if (hidden)
+        TriggerAiApps();
+    }
+
+    private void OpenAiSelector()
+    {
+        AiAppSelectorForm.OpenDialog(RefreshAiSummary);
+    }
+
+    private void RefreshAiSummary()
+    {
+        AiAppConfig cfg = AiAppConfig.Load();
+        var enabled = cfg.GetEnabledApps();
+        if (enabled.Count == 0)
+        {
+            aiSummary.Text = "AI 键：未配置应用";
             return;
-        string fastflyConfig = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "fastfly.path");
-        if (File.Exists(fastflyConfig))
-            RunAction("Fastfly", () => WindowsActions.ShowFastfly(File.ReadAllText(fastflyConfig).Trim()));
-        RunAction("Antigravity", () => WindowsActions.ShowAntigravity(configuredPath));
+        }
+        var names = new string[enabled.Count];
+        for (int i = 0; i < enabled.Count; i++)
+            names[i] = enabled[i].DisplayName;
+        string sep = cfg.Mode == AiTriggerMode.Cycle ? " / " : " + ";
+        string joined = string.Join(sep, names);
+        if (joined.Length > 36)
+            joined = joined.Substring(0, 35) + "…";
+        aiSummary.Text = "AI 键：" + joined;
+    }
+
+    private void TriggerAiApps()
+    {
+        RunAction("AI 键", () => AppLauncher.Trigger(AiAppConfig.Load()));
     }
 
     private void QueueVoiceStop()
