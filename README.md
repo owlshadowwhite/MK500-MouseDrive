@@ -22,9 +22,12 @@
 
 ## 安装与卸载
 
-1. 在 64 位 Windows 上完整解压安装 ZIP，双击 `Install.cmd`。安装无需管理员权限。
-2. 安装程序将助手放到 `%LOCALAPPDATA%\MK500 Button Helper`，立即启动连接监视器，并创建当前用户的登录启动快捷方式。
-3. 如需更新或卸载，先从托盘退出助手，再在任务管理器结束后台的 `MK500.exe` 监视器。更新时双击新包的 `Install.cmd`。卸载时，在解压目录打开命令提示符，运行 `Install.cmd -Uninstall`。
+1. 在 64 位 Windows 上完整解压安装 ZIP，双击 `Install.cmd`。安装无需管理员权限（若旧版正在运行会自动优雅退出后覆盖更新）。
+2. 安装程序将 `MK500.exe` 与图形化卸载工具 `Uninstall.exe` 放到 `%LOCALAPPDATA%\MK500 Button Helper`，立即启动连接监视器、创建当前用户的登录启动快捷方式，并自动注册到 Windows **「设置 → 应用 → 已安装的应用」**。
+3. **如何完美卸载（零残留、无需管理员权限）**：任选以下三种方式之一，都会自动结束运行中的 `MK500.exe`（含后台监视器）、删除开机自启、清理系统应用列表项与安装目录（默认同时清理个人配置与日志）：
+   - **方式一（最推荐）**：在 Windows **「设置 → 应用 → 已安装的应用」**中搜索 **「汉王 MK500 按键助手」** → 点击 **卸载**；
+   - **方式二**：直接双击安装目录或解压目录中的 **`Uninstall.exe`**；
+   - **方式三**：右键点击右下角托盘图标 → 点击 **「卸载 MK500…」**。
 
 AI 键需要当前用户已安装 Antigravity 桌面版（默认识别 `%LOCALAPPDATA%\Programs\Antigravity\Antigravity.exe` 等标准路径，也可在 `MK500.exe` 旁新建 `antigravity.path` 写入自定义路径）。语音键另需 [VB-CABLE](https://vb-audio.com/Cable/) 和汉王原厂的 `audio_decoder.dll`。使用公开版安装包时，可从合法取得的原厂软件中找到这个 DLL，放在 `Install.cmd` 旁再安装，也可以将其复制到已安装的 `MK500.exe` 旁。
 

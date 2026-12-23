@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Threading;
@@ -66,6 +67,7 @@ internal sealed class MK500 : ApplicationContext
         menu.Items.Add("选择 AI 键应用…", null, (sender, args) => OpenAiSelector());
         menu.Items.Add("立即执行 AI 键", null, (sender, args) => TriggerAiApps());
         menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add("卸载 MK500…", null, (sender, args) => LaunchUninstaller());
         menu.Items.Add("退出", null, (sender, args) => ExitThread());
         RefreshAiSummary();
         trayIcon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
@@ -183,6 +185,36 @@ internal sealed class MK500 : ApplicationContext
     private void TriggerAiApps()
     {
         RunAction("AI 键", () => AppLauncher.Trigger(AiAppConfig.Load()));
+    }
+
+    internal static void LaunchUninstaller()
+    {
+        string local = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Uninstall.exe");
+        string installed = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "MK500 Button Helper", "Uninstall.exe");
+        string target = File.Exists(local) ? local : (File.Exists(installed) ? installed : null);
+        if (target == null)
+        {
+            MessageBox.Show(
+                "未找到 Uninstall.exe。\n\n如果你使用的是单文件绿色版，直接右键退出托盘并删除 MK500.exe 与同目录 ai_apps.cfg 即可完成清理。",
+                "卸载 MK500 按键助手", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+        try
+        {
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = target,
+                WorkingDirectory = Path.GetDirectoryName(target),
+                UseShellExecute = true
+            });
+        }
+        catch (Exception error)
+        {
+            MessageBox.Show("无法启动卸载程序：" + error.GetBaseException().Message,
+                "卸载 MK500 按键助手", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
     }
 
     private void QueueVoiceStop()

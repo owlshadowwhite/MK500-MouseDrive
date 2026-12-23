@@ -9,11 +9,13 @@ using System.Windows.Forms;
 internal sealed class ConnectionWatcher : ApplicationContext
 {
     private const string ActivateEvent = @"Local\HanvonMK500Activate";
+    private const string ShutdownEvent = @"Local\HanvonMK500Shutdown";
     private readonly Control dispatcher = new Control();
     private readonly System.Windows.Forms.Timer disconnect = new System.Windows.Forms.Timer { Interval = 1500 };
     private readonly System.Windows.Forms.Timer retry = new System.Windows.Forms.Timer { Interval = 2000 };
     private readonly MousePresence presence;
     private readonly RegisteredWaitHandle activateRegistration;
+    private readonly RegisteredWaitHandle shutdownRegistration;
     private readonly string logPath;
     private readonly NotifyIcon waitingTray;
     private readonly Icon waitingIcon;
@@ -25,11 +27,13 @@ internal sealed class ConnectionWatcher : ApplicationContext
     private ReceiverButtons receiverReports;
     private bool receiverOnline;
     private bool stoppingHelper;
+    private bool disposed;
 
     internal static void Run(bool verify)
     {
         bool created;
         using (var activate = new EventWaitHandle(false, EventResetMode.AutoReset, ActivateEvent))
+        using (var shutdown = new EventWaitHandle(false, EventResetMode.AutoReset, ShutdownEvent))
         using (var single = new Mutex(false, @"Local\HanvonMK500Watcher", out created))
         {
             if (!created)
@@ -38,12 +42,12 @@ internal sealed class ConnectionWatcher : ApplicationContext
                 return;
             }
 
-            using (var watcher = new ConnectionWatcher(verify, activate))
+            using (var watcher = new ConnectionWatcher(verify, activate, shutdown))
                 Application.Run(watcher);
         }
     }
 
-    private ConnectionWatcher(bool verify, EventWaitHandle activate)
+    private ConnectionWatcher(bool verify, EventWaitHandle activate, EventWaitHandle shutdown)
     {
         if (verify)
             logPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "mk500-watch.log");
@@ -57,12 +61,15 @@ internal sealed class ConnectionWatcher : ApplicationContext
         retry.Tick += delegate { RefreshPresence(); };
         activateRegistration = ThreadPool.RegisterWaitForSingleObject(activate, (state, timedOut) => Post(OnActivated),
             null, Timeout.Infinite, false);
+        shutdownRegistration = ThreadPool.RegisterWaitForSingleObject(shutdown, (state, timedOut) => Post(ExitThread),
+            null, Timeout.Infinite, true);
         waitingMenu.Items.Add(new ToolStripMenuItem("正在等待 MK500 鼠标连接…") { Enabled = false });
         waitingMenu.Items.Add(waitingSummary);
         waitingMenu.Items.Add(new ToolStripSeparator());
         waitingMenu.Items.Add("选择 AI 键应用…", null, (s, e) => OpenWaitingSelector());
         waitingMenu.Items.Add("立即执行 AI 键", null, (s, e) => RunWaitingTest());
         waitingMenu.Items.Add(new ToolStripSeparator());
+        waitingMenu.Items.Add("卸载 MK500…", null, (s, e) => MK500.LaunchUninstaller());
         waitingMenu.Items.Add("退出", null, (s, e) => ExitThread());
         RefreshWaitingSummary();
         waitingIcon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
@@ -250,23 +257,34 @@ internal sealed class ConnectionWatcher : ApplicationContext
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing)
+        if (disposing && !disposed)
         {
+            disposed = true;
             activateRegistration.Unregister(null);
+            shutdownRegistration.Unregister(null);
             waitingTray.Visible = false;
             waitingTray.Dispose();
             if (waitingIcon != null) waitingIcon.Dispose();
             waitingMenu.Dispose();
             presence.Dispose();
-            if (receiverReports != null) receiverReports.Dispose();
+            if (receiverReports != null)
+            {
+                receiverReports.Dispose();
+                receiverReports = null;
+            }
             disconnect.Dispose();
             retry.Dispose();
             dispatcher.Dispose();
             if (helper != null)
             {
-                stopHelper.Set();
-                stopHelper.Dispose();
-                helper.Dispose();
+                Process proc = helper;
+                EventWaitHandle stop = stopHelper;
+                helper = null;
+                stopHelper = null;
+                try { if (stop != null) stop.Set(); } catch { }
+                try { proc.WaitForExit(1000); } catch { }
+                if (stop != null) stop.Dispose();
+                proc.Dispose();
             }
         }
         base.Dispose(disposing);

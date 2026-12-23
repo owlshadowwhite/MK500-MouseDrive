@@ -11,6 +11,8 @@ New-Item -ItemType Directory -Path $stage | Out-Null
 try {
     & (Join-Path $PSScriptRoot 'build.cmd') (Join-Path $stage 'MK500.exe')
     if ($LASTEXITCODE -ne 0) { throw 'MK500 build failed.' }
+    & (Join-Path $PSScriptRoot 'installer\build_uninstaller.cmd') (Join-Path $stage 'Uninstall.exe')
+    if ($LASTEXITCODE -ne 0) { throw 'MK500 uninstaller build failed.' }
 
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'installer\Install.cmd'),
         (Join-Path $PSScriptRoot 'installer\Setup.ps1'),
